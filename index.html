@@ -2998,7 +2998,7 @@ Object.assign(window.TMC,{updDraft:updDraft,updWant:()=>updWant});
 /* ==== Fuel v41 (Johan via TMC Base, 14 Nov 2026 05:42) – ONE update: version label, update bar under the header (old blue box gone),
    TMC Assets vehicle list (read-only, from Fuel's own server via the normal sync = kind "am"), GRV diesel deliveries (server-written
    deliveries d:grv_<grvId>, counted like any delivery, never changed on the phone). With no "am" / GRV records the phone works exactly like v40. ==== */
-function appLabel(){return "v1.47.0"}   // TMC version standard: vMAJOR.MINOR.PATCH, same as the sw.js cache tmc-fuel-v1.47.0
+function appLabel(){return "v1.48.0"}   // TMC version standard: vMAJOR.MINOR.PATCH, same as the sw.js cache tmc-fuel-v1.48.0
 {const st=document.createElement("style");st.textContent="header .t{display:flex;flex-direction:column;justify-content:center;line-height:1.15}header .tN{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}header .hVer{display:block;font-size:10px;line-height:1.2;font-weight:600;color:#333333;white-space:nowrap}"+
  "#updGo.updBar{top:var(--updTop,0px)!important;z-index:4}body.updBarOn main{padding-top:var(--updH,0px)}"+
  ".asBox{background:#eef6ff;border:2px solid #60a5fa;border-radius:12px;padding:8px 10px;margin:8px 0}.asBox h3{margin:0 0 6px;font-size:18px}.asRow{display:flex;gap:8px;justify-content:space-between;border-bottom:1px solid #dbeafe;padding:3px 0;font-size:15px}.asRow b{text-align:end;word-break:normal;overflow-wrap:anywhere}"+
@@ -3501,6 +3501,41 @@ Object.assign(window.TMC.fuel,{xfToOk:x47ToOk,xfExtra:x47XfExtra,depGalOk:x47Dep
 try{if(me())render()}catch(e){}
 }
 /* ==== Fuel v1.46.0 SAMPLE END ==== */
+
+/* ==== Fuel v1.48.0 LOOK (Johan 1 Dec 2026): bottom tabs Home, Reports, Share app, Users, Settings;
+   Home tiles = Stock level, Fill-up, Stock take, Pump reading, Check & edit; What I can do moves to Settings
+   (after Language, before Sync); Language on Settings is the four-language picker; Share app is its own tab;
+   Log out stays on Home only. Fill-up menu, wipe, import and tank-limits kept. No server / data change. ==== */
+{const bt=tabsOf;tabsOf=function(u){return[["home","🏠"],...(repOk(u)&&REPORTS.length?[["reports","📊"]]:[]),["share","📲"],...(canApproveUsers(u)?[["users","👥",users().filter(x=>x.status==="pending").length]]:[]),["settings","⚙️"]]}}
+function langPickHTML(){const labs={en:"English",fr:"Français",af:"Afrikaans",ar:"العربية"};return `<div class="langPick">${["en","fr","af","ar"].map(l=>`<button type="button" class="langBig${l===lang?" on":""}" data-lang="${l}">${labs[l]}</button>`).join("")}</div>`}
+{const s0=settingsHTML;settingsHTML=function(u){return `<div class="box"><h3>🌐 ${esc(t("lang"))}</h3>${langPickHTML()}</div>
+  <div class="box"><button type="button" id="hCan">✅ ${esc(t("can"))}</button></div>
+  <div class="box" id="syncBox"><button type="button" id="hOpenSync">🔄 ${esc(t("sync"))}</button></div>
+  <div class="box"><h3>ℹ️ ${esc(t("ver"))} ${esc(appLabel())}</h3><button type="button" class="sec" id="uChk">${esc(t("updChk"))}</button><p class="hint" id="uMsg"></p></div>
+  <div class="box">${insHTML()}<button type="button" class="sec" id="sWipe">${esc(t("wipe"))}</button></div>`}}
+{const c0=canHTML;canHTML=function(u){const h=c0(u);return h.replace(/<h2>✅[^<]*<\/h2>/,"")}}
+{const bv=viewHTML;viewHTML=function(u){
+  if(tab==="share")return shareQrHTML();
+  const h=bv(u);
+  if(tab!=="home"||!u||h.indexOf('id="hHero"')<0)return h;
+  const tiles=[];
+  if(workOk(u))tiles.push(`<button type="button" class="tile" data-tab="work"><b>⛽</b>${esc(t("work"))}</button>`);
+  if(u&&workOk(u)&&typeof stkTanks==="function"&&stkTanks().length)tiles.push(stkTile());
+  if(u&&workOk(u)&&typeof puTanks==="function"&&puTanks().length)tiles.push(puTile());
+  if(u&&typeof x25Ed==="function"&&x25Ed(u))tiles.push(x25Tile());
+  const i=h.indexOf('<div class="tiles">');if(i<0)return h;
+  const j=h.indexOf("</div>",i);if(j<0)return h;
+  return h.slice(0,i)+`<div class="tiles">`+tiles.join("")+h.slice(j);
+}}
+{const b0=bindMain;bindMain=function(u){b0(u);
+  document.querySelectorAll(".langBig[data-lang]").forEach(b=>b.onclick=()=>{lang=b.dataset.lang;L.set("lang",lang);render()});
+  const c=$("hCan");if(c)c.onclick=()=>{tab="can";shareQr=0;syncScr=0;render();scrollTo(0,0)};
+  if(tab==="share")drawShareQr();
+  /* same as the old ⛽ tab: the Home Fill-up tile always opens the Fill-up menu */
+  document.querySelectorAll("#view .tile[data-tab=work]").forEach(b=>{const o=b.onclick;b.onclick=()=>{fv="menu";if(o)o()}});
+}}
+{const st=document.createElement("style");st.textContent=".langPick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 0}.langBig{min-height:56px!important;font-size:18px!important;font-weight:800;background:#e2e8f0;color:#0f172a;border:3px solid #cbd5e1;margin:0;padding:10px 8px;border-radius:12px}.langBig.on{background:var(--c);color:#fff;border-color:var(--c)}";document.head.appendChild(st)}
+/* ==== Fuel v1.48.0 LOOK END ==== */
 })();
 /* SPELLCHECK START — phone spellcheck on every free-text box (names, items, notes).
    Never on PIN / number / sync / code / masked fields. Covers boxes built later too. */
