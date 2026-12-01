@@ -322,6 +322,7 @@ function sameExcept(a,b,skip){const c=o=>{const x=Object.assign({},o||{});skip.f
 function depUOk(k,data){const m=me();if(!m)return true;const o=R[k]&&!R[k].del?R[k].data:null,od=depFlag(o),nd=depFlag(data);
   if(od!==nd&&!isMain(m))return false;if(nd&&data&&(data.admin||isMain(data)))return false;
   if(m.admin||!o||String(o.id)===String(m.id)||!isDep(m))return true;
+  if(window.TMC&&window.TMC.fuel&&window.TMC.fuel.depGalOk&&window.TMC.fuel.depGalOk(o,data))return true;   /* v1.46.0: May use gallery tick */
   return o.status==="pending"&&!!data&&data.status==="active"&&sameExcept(o,data,["status","perms"])}
 /* fill-up / daily-reading approval by a Deputy: only ap 0 -> 1 (+ apBy / apAt), numbers untouched */
 function depApOk(kind,o,n){return isDep(me())&&(kind==="f"||kind==="dy")&&!!o&&!!n&&!(o.ap===undefined||o.ap===null||o.ap===1||o.ap==="1")&&n.ap===1&&sameExcept(o,n,["ap","apBy","apAt","apWhy"])}
@@ -1004,9 +1005,9 @@ function bindWork(u){
   on("fuSave",()=>{if(!canSave(fs))return;const v=vehs().find(x=>x.id===fs.vid),at=Date.now(),pr=lastFill(v.id,at),tk=fs.tk,W=curWarn(at),lm=pumpAt(tk,at),pw=W.find(w=>w.k==="wPmMis"||w.k==="wBmBack");
     const id="f"+at+Math.random().toString(36).slice(2,5);
     put("f",id,{id:id,vid:v.id,fleet:v.fleet,meter:num(fs.m),unit:isH(v)?"h":"km",litres:num(fs.l),at:at,date:new Date(at).toISOString(),by:u.name,
-      p1:phKeep(fs.p1,"fill meter "+(v.fleet||"")),p2:phKeep(fs.p2,"fill pump "+(v.fleet||"")),prev:pr?num(pr.meter):null,warn:W.map(w=>w.k),flag:W.length?1:0,tk:tk,bm:num(fs.bm),bm0:lm?lm.m:null,
+      p1:phKeep(fs.p1,"fill meter "+(v.fleet||"")),p2:phKeep(fs.p2,"fill pump "+(v.fleet||"")),prev:pr?num(pr.meter):null,warn:W.map(w=>w.k),flag:W.length?1:0,tk:tk,bm:num(fs.bm),bm0:lm?lm.m:null,...(window.TMC.fuel.fillExtra?window.TMC.fuel.fillExtra(fs,v.id):{}),
       ...(pw?{chk:1,chkOk:0,pmExp:pw.e,chkWhy:tr(pw.k,pw.a,pw.b)}:{})});
-    fs={};fv="menu";flash=t("savedFill")+(W.length?"  ⚠️"+W.length:"");pushReports();render();scrollTo(0,0)});
+    fs={};fv="menu";flash=t("savedFill")+(W.length?"  ⚠️"+W.length:"")+(window.TMC.fuel.fillAvgFlash?window.TMC.fuel.fillAvgFlash(v.id):"");pushReports();render();scrollTo(0,0)});
   on("dlSave",()=>{if(!(num(dl.l)>0))return;const at=Date.now(),id="d"+at,tk=dl.tk||"main",W=tankWarn(tk,num(dl.l),null,null,null,at);put("d",id,{id:id,litres:num(dl.l),note:clean(dl.n),at:at,date:new Date(at).toISOString(),by:u.name,p:dl.p?phKeep(dl.p,"delivery"):"",tk:tk,warn:W.map(w=>w.k)});dl={};flash=t("sv")+(W.length?"  ⚠️"+W.length:"");tkv=tk;pushReports();render()});
   bindTanks(u);
   document.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{if(!confirm(t("delQ")))return;const p=b.dataset.rm.split(":");remove(p[0],p.slice(1).join(":"));pushReports();render()});
@@ -1187,7 +1188,7 @@ function xfWarn(){const W=[],c=xfCalc(),F=c.F,T=c.T;if(!F||!T||xf.from===xf.to)r
     if(c.leftBad)W.push({k:"wXfLeft",a:fmt(num(xf.r1)),b:fmt(c.calc)})}
   return W}
 const xfBack=()=>xfWarn().some(w=>w.k==="wXfBack");
-const xfOk=()=>{const c=xfCalc();return !!(c.F&&c.T&&xf.from!==xf.to&&(!String(xf.r1||"").trim()||hasNum(xf.r1)&&num(xf.r1)>=0)&&hasNum(xf.r2)&&num(xf.r2)>=0&&isFinite(c.l)&&c.l>0&&!xfBack()&&xf.p)};
+const xfOk=()=>{const c=xfCalc();return !!(c.F&&c.T&&xf.from!==xf.to&&(!String(xf.r1||"").trim()||hasNum(xf.r1)&&num(xf.r1)>=0)&&hasNum(xf.r2)&&num(xf.r2)>=0&&isFinite(c.l)&&c.l>0&&!xfBack()&&xf.p&&(window.TMC.fuel.xfToOk?window.TMC.fuel.xfToOk():true))};
 function xfLitHTML(){const c=xfCalc(),l=c.l,bad=isFinite(l)&&l<0||xfBack();
   const how=(lab,last,now,d)=>last&&hasNum(now)?`<small>${esc(xfT3("xfHow",lab,fmt(last.m),fmt(num(now))))} = <b class="xfD"><bdi>${esc(isFinite(d)?(d>0?"+":"")+fmt(d):"—")}</bdi> L</b></small>`:"";
   const none=c.F&&c.T&&!c.lf;
@@ -1220,7 +1221,7 @@ function xfSaveNow(u){u=u||me();if(!u||!xfOk())return null;const at=Date.now(),i
   const o={id:id,v:40,from:xf.from,to:xf.to,litres:l,m1:c.lf.m,m2:m2,mtk:xf.from,
     left:hasNum(xf.r1)?num(xf.r1):null,leftApp:c.calc,dF:c.dF,
     note:clean(xf.n||""),at:at,date:new Date(at).toISOString(),chad:new Date(at+36e5).toISOString().slice(0,16).replace("T"," "),by:u.name,
-    p:phKeep(xf.p,"transfer FROM"),p2:xf.p2?phKeep(xf.p2,"transfer TO"):"",warn:W.map(w=>w.k)};  // v40: no tm1/tm2, no Check later
+    p:phKeep(xf.p,"transfer FROM"),p2:xf.p2?phKeep(xf.p2,"transfer TO"):"",warn:W.map(w=>w.k),...(window.TMC.fuel.xfExtra?window.TMC.fuel.xfExtra(c,W):{})};  // v40: no tm1/tm2, no Check later (v1.46.0: tm2 alone = TO pump meter now, not used for the running meter)
   if(put("tx",id,o)===false)return null;xfShow=o;tkv=xf.to;xf={};return id}
 function refreshDl(){const w=$("dlWarn");if(w)w.innerHTML=num(dl.l)>0?warnBox(tankWarn(dl.tk||"main",num(dl.l))).replace('id="fuWarn"',''):""}
 function tankHTML(u,fl){const T=tanks(),V={};vehs().forEach(v=>V[v.id]=v);xfDef();if(!tkById(tkv))tkv="main";const cur=tkById(tkv),M=tankMoves(tkv),mB=tkById("main");
@@ -2924,9 +2925,9 @@ function oPrefill(){const s=oSync();if(!s.id||!s.last||fs._pre===s.id)return;fs.
 function oSave(u){u=u||me();if(!u||!fs.out||!oOk())return null;const s=oSync(),at=Date.now(),vid=fs.vid,pr=lastFill(vid,at),tk=fs.tk,W=curWarn(at),lm=pumpAt(tk,at),pw=W.find(w=>w.k==="wPmMis"||w.k==="wBmBack");
   const id="f"+at+Math.random().toString(36).slice(2,5),drv=clean(fs.odrv);
   const r=put("f",id,{id:id,vid:vid,out:1,oid:s.id,oreg:s.reg,ovin:s.vin,odrv:drv&&!nameBad(drv)?drv:"",fleet:oFleetTxt(s.id,s.reg),meter:num(fs.m),unit:fs.ou==="h"?"h":"km",litres:num(fs.l),at:at,date:new Date(at).toISOString(),by:u.name,
-    p1:"",p2:phKeep(fs.p2,"fill pump outside "+s.id),prev:pr&&hasNum(pr.meter)?num(pr.meter):null,warn:W.map(w=>w.k),flag:W.length?1:0,tk:tk,bm:num(fs.bm),bm0:lm?lm.m:null,
+    p1:"",p2:phKeep(fs.p2,"fill pump outside "+s.id),prev:pr&&hasNum(pr.meter)?num(pr.meter):null,warn:W.map(w=>w.k),flag:W.length?1:0,tk:tk,bm:num(fs.bm),bm0:lm?lm.m:null,...(window.TMC.fuel.fillExtra?window.TMC.fuel.fillExtra(fs,vid):{}),
     ...(pw?{chk:1,chkOk:0,pmExp:pw.e,chkWhy:tr(pw.k,pw.a,pw.b)}:{})});
-  if(r===false)return null;fs={};fv="menu";flash=t("savedFill")+(W.length?"  ⚠️"+W.length:"");pushReports();render();scrollTo(0,0);return id}
+  if(r===false)return null;fs={};fv="menu";flash=t("savedFill")+(W.length?"  ⚠️"+W.length:"")+(window.TMC.fuel.fillAvgFlash?window.TMC.fuel.fillAvgFlash(vid):"");pushReports();render();scrollTo(0,0);return id}
 // picker: the big "Outside vehicle" tile (first, full width) on the vehicle picker
 const oTile=()=>`<button type="button" class="vt vOut" data-out="1" id="oTile"><span class="oIc">${vIcon("car")}<i>?</i></span><b>🚙 ${esc(t("outT"))}</b><small>${esc(t("outS"))}</small></button>`;
 {const bw=workHTML;workHTML=function(u){
@@ -2997,7 +2998,7 @@ Object.assign(window.TMC,{updDraft:updDraft,updWant:()=>updWant});
 /* ==== Fuel v41 (Johan via TMC Base, 14 Nov 2026 05:42) – ONE update: version label, update bar under the header (old blue box gone),
    TMC Assets vehicle list (read-only, from Fuel's own server via the normal sync = kind "am"), GRV diesel deliveries (server-written
    deliveries d:grv_<grvId>, counted like any delivery, never changed on the phone). With no "am" / GRV records the phone works exactly like v40. ==== */
-function appLabel(){return "v1.45.0"}   // TMC version standard: vMAJOR.MINOR.PATCH, same as the sw.js cache tmc-fuel-v1.45.0
+function appLabel(){return "v1.46.0"}   // TMC version standard: vMAJOR.MINOR.PATCH, same as the sw.js cache tmc-fuel-v1.46.0
 {const st=document.createElement("style");st.textContent="header .t{display:flex;flex-direction:column;justify-content:center;line-height:1.15}header .tN{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}header .hVer{display:block;font-size:10px;line-height:1.2;font-weight:600;color:#333333;white-space:nowrap}"+
  "#updGo.updBar{top:var(--updTop,0px)!important;z-index:4}body.updBarOn main{padding-top:var(--updH,0px)}"+
  ".asBox{background:#eef6ff;border:2px solid #60a5fa;border-radius:12px;padding:8px 10px;margin:8px 0}.asBox h3{margin:0 0 6px;font-size:18px}.asRow{display:flex;gap:8px;justify-content:space-between;border-bottom:1px solid #dbeafe;padding:3px 0;font-size:15px}.asRow b{text-align:end;word-break:normal;overflow-wrap:anywhere}"+
@@ -3230,7 +3231,7 @@ Object.assign(T.ar,{fdrT:"📝 إدخالات غير مكتملة",fdrGo:"متا
 Object.assign(T.af,{fdrT:"📝 Onvoltooide inskrywings",fdrGo:"Gaan voort",fdrNote:"📝 Jou onvoltooide inskrywing is gehou. Gaan voort waar jy opgehou het.",fdrDrop:"🗑️ Gooi hierdie konsep weg",fdrDropQ:"Gooi hierdie onvoltooide inskrywing weg? Die getikte waardes en foto's gaan verlore."});
 {const FDR_DAYS=7,FDR_PH={fill:["p1","p2"],out:["p1","p2"],dy:["p"],xf:["p","p2"]};
 // data-f names on the real inputs (same names as the state keys) so TMC.formDraftCollect / Bind / confirmReading work on the form
-const FDR_F={fuM:"m",fuL:"l",fuBM:"bm",oReg:"oreg",oVin:"ovin",oDrv:"odrv",dyM:"m",xfL1:"r1",xfL2:"r2",xfN:"n"},FDR_RD=["fuM","fuL","fuBM","dyM","xfL1","xfL2"];
+const FDR_F={fuM:"m",fuL:"l",fuBM:"bm",oReg:"oreg",oVin:"ovin",oDrv:"odrv",dyM:"m",xfL1:"r1",xfL2:"r2",xfN:"n",xfT0:"r0",xfTM:"tm",fuCamp:"camp",fuSup:"sup",fuTT:"tt",fuNote:"fnote"},FDR_RD=["fuM","fuL","fuBM","dyM","xfL1","xfL2","xfT0","xfTM"];
 let fdrUser="",fdrSig={};
 const fdrNKu=u=>NK(u.name),fdrKind=k=>String(k).split("_")[0],fdrPid=(u,k,s)=>"fdr_"+fdrNKu(u)+"_"+k+"_"+s;
 const fdrOld=d=>!d||!!(d._t&&Date.now()-(+d._t)>=FDR_DAYS*864e5);
@@ -3348,6 +3349,158 @@ Object.assign(window.TMC.fuel,{fdr:{get:k=>fdrGet(k),list:()=>{const u=me();retu
 try{const u=me();if(u){fdrUser=fdrNKu(u);fdrSig={};fdrBoot(u);render()}/* always redraw once: the first screen was drawn before this block existed (card / note) */}catch(e){console.warn(e)}
 }
 /* ==== Fuel v1.45.0 DRAFTS END ==== */
+/* ==== Fuel v1.46.0 SAMPLE (Johan 1 Dec 2026 15:29 + 15:33) — TRANSFER FIXES, MAY USE GALLERY, FILL-UP DETAILS ====
+   A1 Move fuel: when the FROM tank's last saved pump meter went BACKWARDS (lower than the reading before it – 1 Dec case: 30 991 then 30 900),
+      a yellow box shows both numbers and the litres are NOT worked out until the user picks the right start number
+      (Start from the higher one / Start from the last one / type another number). Saved: m1 = the start used, m1App = what the app had,
+      m1Pick = hi | last | typed, warn + "wXfLastBack" (so the Admin sees it). Older phones / the live server read the record unchanged.
+   A2 Move fuel: when the TO tank has its own meter, ③ "TO pump meter TOTAL now" is needed (saved as tm2, WITHOUT tm1, so the running
+      pump meter of v38-v45 phones and the live server is unchanged; the Sheet already shows tm2 in "TO meter after"). Photo 2 label = that pump meter.
+      A TO reading different from the last saved one is a warning only (Save still allowed).
+   B  "May use gallery" tick per user (perm id "gal", Users + What I can do). Without it every 🖼️ Choose from phone button is removed: camera only.
+      Admin and Deputy Admin always may; the Admin ticks it with the other ticks, a Deputy gets just this one tick (needs the HELD Code.gs to stick).
+   C  Fill-up (fleet + outside vehicle): optional Camp, Supplier, Travel time (e.g. 0h45), Note; the vehicle's fuel average (same sum as Reports)
+      on the form and in the "saved" message; saved on the record as camp / sup / tt / ttMin / fnote / avg / avgU. ==== */
+{
+Object.assign(T.en,{x47BkT:"⚠️ %a: pump meter readings were saved in the WRONG ORDER",x47BkHi:"Highest recent: %a  (%b)",x47BkLast:"Last saved: %a  (%b)",
+ x47BkQ:"The app starts from the HIGHEST number. If the pump showed another TOTAL before this transfer, change it here.",x47BkUse:"✅ Start from %a",x47BkOwn:"✏️ Other number",
+ x47BkOwnL:"Pump TOTAL before this transfer",x47BkNeed:"Pick the start number first. Then the app works out the litres.",
+ x47TM:"③ %a (TO) – its own pump meter TOTAL now",x47TMH:"Filling %a does not turn its own pump. It should still show %b.",x47TMH0:"No earlier reading for this pump yet.",
+ x47Ph2M:"📷 Photo 2: %a (TO) – its own pump meter (required)",
+ wXfToMis:"🔢 The TO pump meter shows %a, but the last saved reading is %b. Filling a tank does not turn its own pump – check the number and photo 2.",
+ wXfLastBack:"⚠️ FROM pump meter readings were out of order – the start number was checked.",wTkWrong:"⛽ Wrong tank? Pump TOTAL %a fits %b, not the tank you picked. Check From tank.",mSt:"start number",mToM:"TO pump meter",
+ x47DoneSt:"Start number used: %a (the app had %b)",x47DoneTM:"%a pump meter: %b",x47SrcF:"Fill-up %a",x47SrcT:"Transfer",x47SrcD:"Delivery",
+ x47GalOff:"🖼️ Choose from phone is off for you. Use 📷 Take photo. (Ask the Admin.)",x47GalT:"🖼️ May use gallery",
+ x47More:"📝 More details (optional)",x47Camp:"🏕️ Camp",x47Sup:"🏪 Supplier",x47TT:"⏱️ Travel time (e.g. 0h45)",x47TTBad:"Type it like 0h45 (hours h minutes).",x47Note:"🗒️ Note",
+ x47Avg:"⛽ Fuel average: %a",x47AvgH:"From the earlier fill-ups – the same sum as Reports.",x47Avg0:"⛽ Fuel average: not yet (needs 2 fill-ups with readings).",x47AvgNow:"⛽ Fuel average now: %a"});
+Object.assign(T.fr,{x47BkT:"⚠️ %a : des relevés du compteur pompe ont été enregistrés dans le MAUVAIS ORDRE",x47BkHi:"Le plus haut récent : %a  (%b)",x47BkLast:"Dernier enregistré : %a  (%b)",
+ x47BkQ:"L'app part du chiffre le PLUS HAUT. Si la pompe montrait un autre TOTAL avant ce transfert, changez-le ici.",x47BkUse:"✅ Partir de %a",x47BkOwn:"✏️ Autre chiffre",
+ x47BkOwnL:"TOTAL pompe avant ce transfert",x47BkNeed:"Choisissez d'abord le chiffre de départ. Ensuite l'app calcule les litres.",
+ x47TM:"③ %a (ARRIVÉE) – son propre compteur pompe TOTAL maintenant",x47TMH:"Remplir %a ne fait pas tourner sa propre pompe. Il doit encore montrer %b.",x47TMH0:"Pas encore de relevé pour cette pompe.",
+ x47Ph2M:"📷 Photo 2 : %a (ARRIVÉE) – son propre compteur pompe (obligatoire)",
+ wXfToMis:"🔢 Le compteur pompe ARRIVÉE montre %a, mais le dernier relevé est %b. Remplir une cuve ne fait pas tourner sa propre pompe – vérifiez le chiffre et la photo 2.",
+ wXfLastBack:"⚠️ Les relevés du compteur pompe DÉPART étaient dans le désordre – le chiffre de départ a été vérifié.",wTkWrong:"⛽ Mauvaise cuve ? Le TOTAL pompe %a correspond à %b, pas à la cuve choisie. Vérifiez la cuve de départ.",mSt:"chiffre de départ",mToM:"compteur pompe ARRIVÉE",
+ x47DoneSt:"Chiffre de départ utilisé : %a (l'app avait %b)",x47DoneTM:"Compteur pompe %a : %b",x47SrcF:"Plein %a",x47SrcT:"Transfert",x47SrcD:"Livraison",
+ x47GalOff:"🖼️ Choisir du téléphone est fermé pour vous. Utilisez 📷 Prendre une photo. (Demandez à l'Admin.)",x47GalT:"🖼️ Peut utiliser la galerie",
+ x47More:"📝 Plus de détails (facultatif)",x47Camp:"🏕️ Camp",x47Sup:"🏪 Fournisseur",x47TT:"⏱️ Temps de trajet (ex. 0h45)",x47TTBad:"Tapez comme 0h45 (heures h minutes).",x47Note:"🗒️ Note",
+ x47Avg:"⛽ Consommation moyenne : %a",x47AvgH:"D'après les pleins précédents – le même calcul que les Rapports.",x47Avg0:"⛽ Consommation moyenne : pas encore (il faut 2 pleins avec relevés).",x47AvgNow:"⛽ Consommation moyenne maintenant : %a"});
+Object.assign(T.ar,{x47BkT:"⚠️ %a: قراءات عداد المضخة حُفظت بترتيب خاطئ",x47BkHi:"أعلى قراءة حديثة: %a  (%b)",x47BkLast:"آخر قراءة محفوظة: %a  (%b)",
+ x47BkQ:"يبدأ التطبيق من الرقم الأعلى. إذا كانت المضخة تبين مجموعاً آخر قبل هذا النقل، غيّره هنا.",x47BkUse:"✅ ابدأ من %a",x47BkOwn:"✏️ رقم آخر",
+ x47BkOwnL:"مجموع المضخة قبل هذا النقل",x47BkNeed:"اختر رقم البداية أولاً. بعدها يحسب التطبيق اللترات.",
+ x47TM:"③ %a (الوجهة) – مجموع عداد مضختها الآن",x47TMH:"تعبئة %a لا تحرك مضختها. يجب أن تبقى %b.",x47TMH0:"لا توجد قراءة سابقة لهذه المضخة بعد.",
+ x47Ph2M:"📷 الصورة 2: %a (الوجهة) – عداد مضختها (مطلوبة)",
+ wXfToMis:"🔢 عداد مضخة الوجهة يبين %a، لكن آخر قراءة محفوظة هي %b. تعبئة الخزان لا تحرك مضخته – تحقق من الرقم ومن الصورة 2.",
+ wXfLastBack:"⚠️ قراءات عداد مضخة المصدر كانت بترتيب خاطئ – تم التحقق من رقم البداية.",wTkWrong:"⛽ خزان خاطئ؟ مجموع المضخة %a يناسب %b، وليس الخزان الذي اخترته. تحقق من خزان المصدر.",mSt:"رقم البداية",mToM:"عداد مضخة الوجهة",
+ x47DoneSt:"رقم البداية المستعمل: %a (كان في التطبيق %b)",x47DoneTM:"عداد مضخة %a: %b",x47SrcF:"تعبئة %a",x47SrcT:"نقل",x47SrcD:"توريد",
+ x47GalOff:"🖼️ الاختيار من الهاتف مغلق لك. استعمل 📷 التقاط صورة. (اسأل المدير.)",x47GalT:"🖼️ يمكنه استخدام المعرض",
+ x47More:"📝 تفاصيل أخرى (اختيارية)",x47Camp:"🏕️ المخيم",x47Sup:"🏪 المورّد",x47TT:"⏱️ مدة الطريق (مثلاً 0h45)",x47TTBad:"اكتبها هكذا 0h45 (ساعات h دقائق).",x47Note:"🗒️ ملاحظة",
+ x47Avg:"⛽ متوسط استهلاك الوقود: %a",x47AvgH:"من التعبئات السابقة – نفس حساب التقارير.",x47Avg0:"⛽ متوسط الاستهلاك: ليس بعد (يلزم تعبئتان مع قراءات).",x47AvgNow:"⛽ متوسط الاستهلاك الآن: %a"});
+Object.assign(T.af,{x47BkT:"⚠️ %a: pompmeterlesings is in die VERKEERDE VOLGORDE gestoor",x47BkHi:"Hoogste onlangs: %a  (%b)",x47BkLast:"Laaste gestoor: %a  (%b)",
+ x47BkQ:"Die app begin by die HOOGSTE nommer. As die pomp voor hierdie oordrag 'n ander TOTAAL gewys het, verander dit hier.",x47BkUse:"✅ Begin by %a",x47BkOwn:"✏️ Ander nommer",
+ x47BkOwnL:"Pomp TOTAAL voor hierdie oordrag",x47BkNeed:"Kies eers die beginnommer. Dan werk die app die liters uit.",
+ x47TM:"③ %a (NA) – sy eie pompmeter TOTAAL nou",x47TMH:"Om %a vol te maak draai nie sy eie pomp nie. Dit moet nog %b wys.",x47TMH0:"Nog geen vorige lesing vir hierdie pomp nie.",
+ x47Ph2M:"📷 Foto 2: %a (NA) – sy eie pompmeter (nodig)",
+ wXfToMis:"🔢 Die NA-pompmeter wys %a, maar die laaste gestoorde lesing is %b. Om 'n tenk vol te maak draai nie sy eie pomp nie – kyk die nommer en foto 2.",
+ wXfLastBack:"⚠️ Die VAN-pompmeterlesings was in die verkeerde volgorde – die beginnommer is nagegaan.",wTkWrong:"⛽ Verkeerde tenk? Pomp TOTAAL %a pas by %b, nie by die tenk wat jy gekies het nie. Kyk Van tenk.",mSt:"beginnommer",mToM:"NA-pompmeter",
+ x47DoneSt:"Beginnommer gebruik: %a (die app het %b gehad)",x47DoneTM:"%a pompmeter: %b",x47SrcF:"Ingooi %a",x47SrcT:"Oordrag",x47SrcD:"Aflewering",
+ x47GalOff:"🖼️ Kies van foon is af vir jou. Gebruik 📷 Neem foto. (Vra die Admin.)",x47GalT:"🖼️ Mag galery gebruik",
+ x47More:"📝 Meer besonderhede (opsioneel)",x47Camp:"🏕️ Kamp",x47Sup:"🏪 Verskaffer",x47TT:"⏱️ Reistyd (bv. 0h45)",x47TTBad:"Tik dit soos 0h45 (ure h minute).",x47Note:"🗒️ Nota",
+ x47Avg:"⛽ Brandstofgemiddeld: %a",x47AvgH:"Van die vorige ingooie – dieselfde som as Verslae.",x47Avg0:"⛽ Brandstofgemiddeld: nog nie (2 ingooie met lesings nodig).",x47AvgNow:"⛽ Brandstofgemiddeld nou: %a"});
+/* ---- B: May use gallery ---- */
+if(!(C.PERMS||[]).some(p=>p.id==="gal"))(C.PERMS=C.PERMS||[]).push({id:"gal",icon:"🖼️",en:"May use gallery (choose photo from phone)",fr:"Peut utiliser la galerie (photo du téléphone)",ar:"يمكنه استخدام المعرض (صورة من الهاتف)"});
+PERM_AF.gal="Mag galery gebruik (kies foto van foon)";
+const x47MayGal=u=>{u=u||me();return !u||can("gal",u)};
+function x47GalOff(root){if(x47MayGal())return;(root||document).querySelectorAll('input[type="file"]').forEach(i=>{
+  if(i.hasAttribute("capture")||!/^image/.test(i.getAttribute("accept")||""))return;const l=i.closest("label");if(!l||!l.parentNode)return;
+  const p=document.createElement("p");p.className="hint x47GalOff";p.textContent=t("x47GalOff");l.parentNode.replaceChild(p,l)})}
+let x47Q=0;try{new MutationObserver(()=>{if(x47Q)return;x47Q=1;Promise.resolve().then(()=>{x47Q=0;try{x47GalOff()}catch(e){}})}).observe(document.body,{subtree:true,childList:true})}catch(e){}
+/* a Deputy may change ONLY the gallery tick of an active staff member (not Admin / Deputy / main Admin) */
+function x47DepGalOk(o,d){const m=me();if(!m||!isDep(m)||!o||!d||o.admin||d.admin||isMain(o)||depFlag(o)||depFlag(d)||o.status!=="active"||d.status!=="active")return false;
+  if(!sameExcept(o,d,["perms"]))return false;const a=permsOf(o).filter(x=>x!=="gal").sort().join(","),b=(Array.isArray(d.perms)?d.perms:[]).filter(x=>x!=="gal").sort().join(",");return a===b}
+function x47DepTicks(){const m=me();if(!m||!isDep(m)||tab!=="users")return;document.querySelectorAll(".ulr[data-uid] .uopen").forEach(op=>{if(op.querySelector(".x47Gal"))return;
+  const id=op.closest(".ulr").dataset.uid,u=users().find(x=>String(x.id)===String(id));if(!u||u.admin||isMain(u)||depFlag(u)||u.status!=="active")return;
+  const on=permsOf(u).indexOf("gal")>=0,d=document.createElement("div");d.className="permBox x47Gal";
+  d.innerHTML=`<label class="permT${on?" on":""}"><span>🖼️ ${esc(permLab((C.PERMS||[]).find(p=>p.id==="gal")))}</span><input type="checkbox" data-pg="${esc(u.id)}"${on?" checked":""}></label>`;op.appendChild(d);
+  d.querySelector("input").onchange=e=>{const v=Object.assign({},users().find(x=>String(x.id)===String(id)));if(!v.id)return;const s=new Set(permsOf(v));if(e.target.checked)s.add("gal");else s.delete("gal");
+    v.perms=(C.PERMS||[]).map(p=>p.id).filter(k=>s.has(k));put("u",v.id,v);render()}})}
+/* ---- A1: FROM pump meter went backwards ---- */
+function x47Reads(tk,at){const M=[];all("tx").forEach(x=>{const r=txAfter(x,tk);if(isFinite(r))M.push({at:x.at,r:r,s:{k:"t"}})});
+  all("d").forEach(d=>{if(tkOf(d)===tk&&hasNum(d.pr))M.push({at:d.at,r:num(d.pr),s:{k:"d"}})});
+  all("f").forEach(f=>{if(tkOf(f)!==tk)return;const r=hasNum(f.bm)?num(f.bm):hasNum(f.pr)?num(f.pr):NaN;if(isFinite(r))M.push({at:f.at,r:r,s:{k:"f",fl:f.fleet||""}})});
+  return M.filter(m=>m.at<=at).sort((a,b)=>a.at-b.at)}
+const X47_RECENT=10;  // the highest of the last 10 pump readings of the tank = where the pump really is (fills saved in the wrong order, 30 Nov)
+function x47Hi(tk,at){const M=x47Reads(tk,at==null?Date.now():at).slice(-X47_RECENT);let h=null;M.forEach(m=>{if(!h||m.r>h.r)h=m});return h}
+function x47Back(tk,at){at=at==null?Date.now():at;const M=x47Reads(tk,at);if(M.length<2)return null;const L=M[M.length-1],P=x47Hi(tk,at),lp=pumpAt(tk,at),lm=lp?lp.m:L.r;
+  if(!P||!(lm<P.r-0.05))return null;return {hi:{m:P.r,at:P.at,s:P.s},last:{m:lm,at:L.at,s:L.s}}}
+const x47When=(a,s)=>{let w="";try{w=new Date(a).toLocaleString(lang==="ar"?"ar-TD-u-nu-latn":lang,{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:false})}catch(e){}
+  return w+" · "+(s.k==="f"?tr("x47SrcF",s.fl,""):s.k==="d"?t("x47SrcD"):t("x47SrcT"))};
+const x47St=()=>xf.stFor===xf.from?String(xf.st||""):"";
+{const b0=xfCalc;xfCalc=function(){const o=b0();if(!o.F||!o.T)return o;const bk=x47Back(o.F.id);
+  if(bk){o.bk=bk;o.m1App=o.lf?o.lf.m:bk.last.m;const st=x47St()||"hi";let s=NaN;if(st==="hi")s=bk.hi.m;else if(st==="last")s=o.m1App;else if(st==="typed"&&hasNum(xf.r0)&&num(xf.r0)>=0)s=num(xf.r0);
+    o.st=s;o.calc=NaN;o.left=NaN;o.leftBad=false;
+    if(isFinite(s)){o.lf={m:s,at:o.lf?o.lf.at:Date.now()};o.dF=hasNum(xf.r2)?xr2(num(xf.r2)-s):NaN;o.l=o.dF;
+      if(isFinite(o.l)){o.calc=xr2(o.bal-o.l);if(hasNum(xf.r1)){o.left=xr2(num(xf.r1)-o.calc);o.leftBad=xfLeftBad(num(xf.r1),o.calc)}}}
+    else{o.needSt=1;o.dF=NaN;o.l=NaN}}
+  return o}}
+{const w0=xfWarn;xfWarn=function(){const W=w0(),c=xfCalc(),T=c.T;if(!c.F||!T||xf.from===xf.to||W.some(w=>w.k==="wXfBack"))return W;
+  if(T.meter&&hasNum(xf.tm)&&c.lt&&Math.abs(num(xf.tm)-c.lt.m)>pmTol()+1e-9)W.push({k:"wXfToMis",a:fmt(num(xf.tm)),b:fmt(c.lt.m)});return W}}
+function x47TkWrong(tk,bm,l,at){if(!tk||!hasNum(bm)||!(num(l)>0))return null;at=at||Date.now();const b=num(bm),L=num(l),tol=pmTol(),fits=m=>b>=m-0.05&&b<=m+L+Math.max(20,L*0.1);
+  const own=x47Hi(tk,at),lp=pumpAt(tk,at);if(!own&&!lp)return null;if((own&&fits(own.r))||(lp&&fits(lp.m))||(lp&&Math.abs(b-(lp.m+L))<=tol+1e-9))return null;
+  let best=null;tanks().forEach(T=>{if(T.id===tk)return;const h=x47Hi(T.id,at),p2=pumpAt(T.id,at);const m=[h&&h.r,p2&&p2.m].filter(x=>x!=null&&isFinite(x));if(m.some(fits)&&!best)best=T});
+  return best?{k:"wTkWrong",a:fmt(b),b:tkN(best)}:null}
+{const c0=curWarn;curWarn=function(at){const W=c0(at);try{if(fs&&fs.tk){const w=x47TkWrong(fs.tk,fs.bm,fs.l,at);if(w)W.unshift(w)}}catch(e){}return W}}
+const x47ToOk=()=>{const T=xfTk(xf.to);return !T||!T.meter||(hasNum(xf.tm)&&num(xf.tm)>=0)};
+function x47XfExtra(c,W){const o={warn:(W||[]).map(w=>w.k)};if(c&&c.bk){o.m1App=c.m1App;o.m1Hi=c.bk.hi.m;o.m1Pick=x47St()||"hi-auto";o.warn.push("wXfLastBack")}
+  if(c&&c.T&&c.T.meter&&hasNum(xf.tm)){o.tm2=num(xf.tm);o.tm2App=c.lt?c.lt.m:null}return o}
+function x47BkHTML(F,c){const bk=c.bk,st=x47St()||"hi",b=(k,lab)=>`<button type="button" class="sec${st===k?" on":""}" data-xst="${k}">${esc(lab)}</button>`;
+  return `<div class="x47Bk" id="xfBk" role="alert"><b class="x47BkT">${esc(tr("x47BkT",tkN(F),""))}</b>
+  <p>${esc(tr("x47BkHi",fmt(bk.hi.m),x47When(bk.hi.at,bk.hi.s)))}</p><p>${esc(tr("x47BkLast",fmt(c.m1App),x47When(bk.last.at,bk.last.s)))}</p><p class="x47BkQ">${esc(t("x47BkQ"))}</p>
+  <div class="x47BkB">${b("hi",tr("x47BkUse",fmt(bk.hi.m),""))}${b("last",tr("x47BkUse",fmt(c.m1App),""))}${b("typed",t("x47BkOwn"))}</div>
+  ${st==="typed"?`<label class="fl xfl" for="xfT0">${esc(t("x47BkOwnL"))}</label><input id="xfT0" class="num big2" type="text" inputmode="decimal" autocomplete="off" value="${esc(xf.r0||"")}">`:""}
+  <p class="flag" id="xfBkNeed"${c.needSt?"":' style="display:none"'}>${esc(t("x47BkNeed"))}</p></div>`}
+function x47TmHTML(T,c){return `<div id="xfToBox"><label class="fl xfl" for="xfTM">${esc(tr("x47TM",tkN(T),""))}</label><input id="xfTM" class="num big2" type="text" inputmode="decimal" autocomplete="off" value="${esc(xf.tm||"")}">
+  <p class="hint xfLast" id="xfTMH">${esc(c.lt?tr("x47TMH",tkN(T),fmt(c.lt.m)):t("x47TMH0"))}</p></div>`}
+{const b0=xfBoxHTML;xfBoxHTML=function(){let h=b0();const F=xfTk(xf.from),T=xfTk(xf.to);if(!F||!T||xf.from===xf.to)return h;const c=xfCalc();
+  if(c.bk){const i=h.indexOf('<label class="fl xfl" for="xfL2"');if(i>=0)h=h.slice(0,i)+x47BkHTML(F,c)+h.slice(i)}
+  if(T.meter){const j=h.indexOf('<div id="xfPh">');if(j>=0)h=h.slice(0,j)+x47TmHTML(T,c)+h.slice(j);h=h.replace(esc(tr("xfPh2",tkN(T),"")),esc(tr("x47Ph2M",tkN(T),"")))}
+  return h}}
+{const r0=refreshXf;refreshXf=function(){r0.apply(this,arguments);const n=$("xfBkNeed");if(n)n.style.display=xfCalc().needSt?"":"none"}}
+{const d0=xfDoneHTML;xfDoneHTML=function(){const h=d0(),o=xfShow;if(!o||!h)return h;let x="";
+  if(hasNum(o.m1App)&&o.m1Pick)x+=`<p class="xfDMsg flag" id="xfDSt">${esc(tr("x47DoneSt",fmt(num(o.m1)),fmt(num(o.m1App))))}</p>`;
+  if(hasNum(o.tm2))x+=`<p class="xfDMsg" id="xfDTM">🔢 ${esc(tr("x47DoneTM",tkN(tkById(o.to)),fmt(num(o.tm2))))}</p>`;
+  return x?h.replace('<button type="button" id="xfOkB">',x+'<button type="button" id="xfOkB">'):h}}
+{const p0=PHR.xfSave;PHR.xfSave=function(){const r=p0(),c=xfCalc();if(c.needSt){const i=r.m.indexOf("mLit");if(i>=0)r.m.splice(i,1);r.m.unshift("mSt");r.ok=false}
+  if(c.F&&c.T&&!x47ToOk()){r.m.push("mToM");r.ok=false}const k=r.m.indexOf("mChk");if(k>=0&&r.m.length>1)r.m.splice(k,1);return r}}
+/* ---- C: fill-up details + fuel average (same sum as Reports: litres of a fill / distance since the fill before, per vehicle) ---- */
+function x47Avg(vid,extra){if(!vid)return null;const V={};vehs().forEach(v=>V[v.id]=v);let F=fills().filter(f=>f.vid===vid);if(extra)F=F.concat([extra]);
+  let p=null,dist=0,lu=0,h=null;F.forEach(f=>{if(h==null)h=isH(fVof(f,V));if(p){const dd=num(f.meter)-num(p.meter);if(dd>0){dist+=dd;lu+=num(f.litres)||0}}p=f});
+  if(h==null){const v=V[vid];h=v?isH(v):fs.ou==="h"}if(!(dist>0))return null;return {v:r1(h?lu/dist:lu/dist*100),u:h?"L/h":"L/100 km"}}
+const x47AvgTxt=a=>a?fmt(a.v)+" "+a.u:"";
+function x47TT(s){s=clean(s).toLowerCase();if(!s)return null;let m=/^(\d{1,2})\s*[h:.]\s*(\d{1,2})\s*(m|min)?$/.exec(s);if(m&&+m[2]<60)return (+m[1])*60+(+m[2]);
+  m=/^(\d{1,2})\s*h$/.exec(s);if(m)return (+m[1])*60;m=/^(\d{1,3})\s*(m|min)$/.exec(s);if(m)return +m[1];return NaN}
+function x47List(k){const S=[];fills().slice().reverse().forEach(f=>{const v=clean(f[k]);if(v&&S.indexOf(v)<0&&S.length<30)S.push(v)});return S}
+function x47FillHTML(){const a=x47Avg(fs.vid),tt=x47TT(fs.tt),inp=(id,k,lab,list)=>`<label class="fl x47l" for="${id}">${esc(t(lab))}</label><input id="${id}" type="text" autocomplete="off"${list?` list="${id}L"`:""} value="${esc(fs[k]||"")}">${list?`<datalist id="${id}L">${x47List(k).map(v=>`<option value="${esc(v)}">`).join("")}</datalist>`:""}`;
+  return `<div class="box x47More" id="fuMore"><h3>${esc(t("x47More"))}</h3>
+  <div class="x47Avg" id="fuAvg"><b>${esc(a?tr("x47Avg",x47AvgTxt(a),""):t("x47Avg0"))}</b>${a?`<small>${esc(t("x47AvgH"))}</small>`:""}</div>
+  ${inp("fuCamp","camp","x47Camp",1)}${inp("fuSup","sup","x47Sup",1)}${inp("fuTT","tt","x47TT")}<p class="flag" id="fuTTBad"${tt!=null&&!isFinite(tt)?"":' style="display:none"'}>${esc(t("x47TTBad"))}</p>
+  <label class="fl x47l" for="fuNote">${esc(t("x47Note"))}</label><textarea id="fuNote" rows="2">${esc(fs.fnote||"")}</textarea></div>`}
+function x47FillExtra(s,vid){const o={},c=clean(s.camp),p=clean(s.sup),tt=clean(s.tt),n=clean(s.fnote);if(c)o.camp=c;if(p)o.sup=p;if(tt){o.tt=tt;const m=x47TT(tt);if(isFinite(m))o.ttMin=m}if(n)o.fnote=n;
+  const a=x47Avg(vid,{vid:vid,meter:num(s.m),litres:num(s.l),unit:s.out?(s.ou==="h"?"h":"km"):undefined,out:s.out?1:undefined,at:Date.now()});if(a){o.avg=a.v;o.avgU=a.u}return o}
+const x47AvgFlash=vid=>{const a=x47Avg(vid);return a?"  "+tr("x47AvgNow",x47AvgTxt(a),""):""};
+{const bw=workHTML;workHTML=function(u){let h=bw(u);if((fv==="fill"&&fs&&fs.vid&&!fs.out)||(fv==="out"&&fs&&fs.out)){const m=/<div (?:class="warn" )?id="fuWarn"/.exec(h);if(m&&h.indexOf('id="fuMore"')<0)h=h.slice(0,m.index)+x47FillHTML()+h.slice(m.index)}return h}}
+function x47Bind(){[["fuCamp","camp"],["fuSup","sup"],["fuTT","tt"],["fuNote","fnote"]].forEach(([id,k])=>{const e=$(id);if(!e||e._x47)return;e._x47=1;e.oninput=()=>{fs[k]=e.value;
+    if(k==="tt"){const b=$("fuTTBad"),m=x47TT(e.value);if(b)b.style.display=m!=null&&!isFinite(m)?"":"none"}}});
+  [["xfT0","r0"],["xfTM","tm"]].forEach(([id,k])=>{const e=$(id);if(!e||e._x47)return;e._x47=1;e.oninput=()=>{xf[k]=e.value;refreshXf()}});
+  document.querySelectorAll("[data-xst]").forEach(b=>{if(b._x47)return;b._x47=1;b.onclick=()=>{xf.st=b.dataset.xst;xf.stFor=xf.from;render();const e=$(xf.st==="typed"?"xfT0":"xfBk");if(e&&e.scrollIntoView)e.scrollIntoView({block:"center"});if(xf.st==="typed"&&$("xfT0"))$("xfT0").focus()}})}
+{const r0=render;render=function(){const x=r0.apply(this,arguments);try{x47Bind();x47DepTicks();x47GalOff()}catch(e){console.warn(e)}return x};window.TMC.render=render}
+{const st=document.createElement("style");st.textContent=".x47Bk{margin:10px 0;padding:10px 12px;border:4px solid #d97706;background:#fffbeb;border-radius:14px}.x47Bk .x47BkT{display:block;font-size:20px;margin-bottom:4px}.x47Bk p{margin:4px 0;font-size:18px}.x47Bk .x47BkQ{font-weight:800}"+
+ ".x47BkB{display:flex;flex-direction:column;gap:8px;margin-top:8px}.x47BkB button{min-height:64px;font-size:21px;font-weight:800;margin:0}.x47BkB button.on{background:#16a34a;color:#fff;border-color:#16a34a}#xfToBox{margin-top:6px}"+
+ ".x47More h3{margin:0 0 6px}.x47More input,.x47More textarea{font-size:20px;min-height:56px;width:100%;box-sizing:border-box}.x47More label.x47l{font-size:19px;margin-top:10px;display:block;font-weight:700}"+
+ ".x47Avg{border:3px solid #16a34a;background:#f0fdf4;border-radius:12px;padding:8px 10px;font-size:19px}.x47Avg small{display:block;font-size:15px;color:#555;margin-top:2px}.x47GalOff{font-size:16px;margin:6px 0}";document.head.appendChild(st)}
+Object.assign(window.TMC.fuel,{xfToOk:x47ToOk,xfExtra:x47XfExtra,depGalOk:x47DepGalOk,fillExtra:x47FillExtra,fillAvgFlash:x47AvgFlash,x47:{back:x47Back,hi:x47Hi,tkWrong:x47TkWrong,avg:x47Avg,tt:x47TT,mayGal:x47MayGal,galOff:x47GalOff}});
+try{if(me())render()}catch(e){}
+}
+/* ==== Fuel v1.46.0 SAMPLE END ==== */
 })();
 /* SPELLCHECK START — phone spellcheck on every free-text box (names, items, notes).
    Never on PIN / number / sync / code / masked fields. Covers boxes built later too. */
