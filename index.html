@@ -1032,7 +1032,7 @@ let limMsg="";
 function limitsHTML(u){if(!u||!u.admin)return "";const L0=limits();
   return `<div class="box" id="limBox"><h2>${esc(t("limT"))}</h2><p class="hint">${esc(t("limH"))}</p>${LIMK.map(k=>`<label class="fl" for="lim_${k}">${esc(t(k))} <span class="hint">(${LIM0[k]})</span></label><input id="lim_${k}" type="text" inputmode="decimal" class="num" autocomplete="off" value="${esc(L0[k])}">`).join("")}
   <p class="err" id="limErr"></p>${limMsg?`<p class="ok" id="limOk">${esc(limMsg)}</p>`:""}<button type="button" id="limSave">${esc(t("limSave"))}</button><button type="button" class="sec" id="limReset">${esc(t("limReset"))}</button></div>`}
-const baseView2=viewHTML;viewHTML=function(u){const h=baseView2(u);return tab==="settings"?h+limitsHTML(u):h};
+const baseView2=viewHTML;viewHTML=function(u){const h=baseView2(u);return h}  /* v1.48.1: Warning limits is its own Home tile, no longer appended to Settings / Sync */;
 const baseBind2=bindMain;bindMain=function(u){baseBind2(u);const e=document.getElementById("limErr");
   const s=document.getElementById("limSave");if(s)s.onclick=()=>{const o={id:"limits"};for(const k of LIMK){const raw=document.getElementById("lim_"+k).value.trim();const n=raw===""?LIM0[k]:num(raw);if(!isFinite(n)||n<0){e.textContent=t("limBad");return}o[k]=n}
     o.by=u.name;o.at=new Date().toISOString();put("cfg","limits",o);limMsg=t("limOk");render();limMsg=""};
@@ -1278,7 +1278,7 @@ function importHistory(J,u){if(!u||!u.admin||!J||!J.id)return {ok:false,error:"n
   P("cfg","imp_"+J.id,{id:"imp_"+J.id,at:new Date(now).toISOString(),by:u.name,fills:res.fills,daily:res.daily});saveR();syncSoon();try{pushReports()}catch(e){}return Object.assign({ok:true},res)}
 function importHTML(u){if(!u||!u.admin)return "";const d=impDone();
   return `<div class="box" id="impBox"><h2>${esc(t("impT"))}</h2><p class="hint">${esc(t("impH"))}</p>${impMsg?`<p class="ok" id="impMsg">${esc(impMsg)}</p>`:""}${d?`<p class="ok" id="impOk">${esc(t("impAlready"))}</p>`:`<button type="button" id="impGo" style="min-height:72px;font-size:24px">${esc(t("impGo"))}</button>`}</div>`}
-const baseView9=viewHTML;viewHTML=function(u){const h=baseView9(u);return tab==="settings"?h+importHTML(u):h};
+const baseView9=viewHTML;viewHTML=function(u){const h=baseView9(u);return h}  /* v1.48.1: Import history removed (one-time October import) */;
 const baseBind9=bindMain;bindMain=function(u){baseBind9(u);const b=document.getElementById("impGo");if(b)b.onclick=async()=>{if(!confirm(t("impQ")))return;b.disabled=true;
   try{const J=await (await fetch("./import/"+IMP_ID+".json",{cache:"no-store",signal:tmo(30000)})).json();const r=importHistory(J,me());impMsg=r.ok?tr("impDone",r.fills,r.daily):r.error==="already"?t("impAlready"):t("impErr")}catch(e){impMsg=t("impErr")}render()}};
 Object.assign(window.TMC.fuel,{importHistory:importHistory,impDone:impDone,IMP_ID:IMP_ID});
@@ -2852,7 +2852,7 @@ const NAV_SHORT={fr:{users:"Équipe",reports:"Rapp.",settings:"Régl."},ar:{user
 function navWordsFit(l){const w=l.clientWidth+0.5;let okk=true;l.childNodes.forEach(n=>{if(n.nodeType!==3)return;const re=/\S+/g;let m;
   while((m=re.exec(n.data))){const r=document.createRange();r.setStart(n,m.index);r.setEnd(n,m.index+m[0].length);
     const rs=[...r.getClientRects()].filter(x=>x.width>0.5);if(new Set(rs.map(x=>Math.round(x.top))).size>1||rs.reduce((a,x)=>a+x.width,0)>w)okk=false}});return okk}
-function navFit(){document.querySelectorAll("nav.tabs button").forEach(b=>{const l=b.querySelector(".tlab");if(!l)return;const k=b.dataset.tab,full=t(k);
+function navFit(){document.querySelectorAll("nav.tabs button").forEach(b=>{const l=b.querySelector(".tlab");if(!l)return;const k=b.dataset.tab,full=(k==="home"?"🏠 ":"")+t(k);   /* v1.48.1: Home label "🏠 Home" like Purchases v1.19.0 */
   l.style.fontSize="";if(l.textContent!==full)l.textContent=full;l.style.width="100%";
   let fs=parseFloat(getComputedStyle(l).fontSize)||13;while(!navWordsFit(l)&&fs>11){fs=Math.max(11,Math.round((fs-0.5)*10)/10);l.style.fontSize=fs+"px"}
   const sh=(NAV_SHORT[lang]||{})[k];if(!navWordsFit(l)&&sh){l.textContent=sh;b.title=full;b.setAttribute("aria-label",full);l.style.fontSize="";fs=parseFloat(getComputedStyle(l).fontSize)||13;
@@ -2998,7 +2998,7 @@ Object.assign(window.TMC,{updDraft:updDraft,updWant:()=>updWant});
 /* ==== Fuel v41 (Johan via TMC Base, 14 Nov 2026 05:42) – ONE update: version label, update bar under the header (old blue box gone),
    TMC Assets vehicle list (read-only, from Fuel's own server via the normal sync = kind "am"), GRV diesel deliveries (server-written
    deliveries d:grv_<grvId>, counted like any delivery, never changed on the phone). With no "am" / GRV records the phone works exactly like v40. ==== */
-function appLabel(){return "v1.48.0"}   // TMC version standard: vMAJOR.MINOR.PATCH, same as the sw.js cache tmc-fuel-v1.48.0
+function appLabel(){return "v1.48.1"}   // TMC version standard: vMAJOR.MINOR.PATCH, same as the sw.js cache tmc-fuel-v1.48.1
 {const st=document.createElement("style");st.textContent="header .t{display:flex;flex-direction:column;justify-content:center;line-height:1.15}header .tN{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}header .hVer{display:block;font-size:10px;line-height:1.2;font-weight:600;color:#333333;white-space:nowrap}"+
  "#updGo.updBar{top:var(--updTop,0px)!important;z-index:4}body.updBarOn main{padding-top:var(--updH,0px)}"+
  ".asBox{background:#eef6ff;border:2px solid #60a5fa;border-radius:12px;padding:8px 10px;margin:8px 0}.asBox h3{margin:0 0 6px;font-size:18px}.asRow{display:flex;gap:8px;justify-content:space-between;border-bottom:1px solid #dbeafe;padding:3px 0;font-size:15px}.asRow b{text-align:end;word-break:normal;overflow-wrap:anywhere}"+
@@ -3511,8 +3511,7 @@ function langPickHTML(){const labs={en:"English",fr:"Français",af:"Afrikaans",a
 {const s0=settingsHTML;settingsHTML=function(u){return `<div class="box"><h3>🌐 ${esc(t("lang"))}</h3>${langPickHTML()}</div>
   <div class="box"><button type="button" id="hCan">✅ ${esc(t("can"))}</button></div>
   <div class="box" id="syncBox"><button type="button" id="hOpenSync">🔄 ${esc(t("sync"))}</button></div>
-  <div class="box"><h3>ℹ️ ${esc(t("ver"))} ${esc(appLabel())}</h3><button type="button" class="sec" id="uChk">${esc(t("updChk"))}</button><p class="hint" id="uMsg"></p></div>
-  <div class="box">${insHTML()}<button type="button" class="sec" id="sWipe">${esc(t("wipe"))}</button></div>`}}
+  <div class="box"><h3>ℹ️ ${esc(t("ver"))} ${esc(appLabel())}</h3><button type="button" class="sec" id="uChk">${esc(t("updChk"))}</button><p class="hint" id="uMsg"></p></div>`}}
 {const c0=canHTML;canHTML=function(u){const h=c0(u);return h.replace(/<h2>✅[^<]*<\/h2>/,"")}}
 {const bv=viewHTML;viewHTML=function(u){
   if(tab==="share")return shareQrHTML();
@@ -3536,6 +3535,30 @@ function langPickHTML(){const labs={en:"English",fr:"Français",af:"Afrikaans",a
 }}
 {const st=document.createElement("style");st.textContent=".langPick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 0}.langBig{min-height:56px!important;font-size:18px!important;font-weight:800;background:#e2e8f0;color:#0f172a;border:3px solid #cbd5e1;margin:0;padding:10px 8px;border-radius:12px}.langBig.on{background:var(--c);color:#fff;border-color:var(--c)}";document.head.appendChild(st)}
 /* ==== Fuel v1.48.0 LOOK END ==== */
+/* ==== Fuel v1.48.1 FIXES (Johan 1 Dec 2026) ==== */
+/* Admin Warning limits = Home tile (approved sample) */
+{const bv=viewHTML;viewHTML=function(u){
+  if(tab==="limits")return limitsHTML(u);
+  let h=bv(u);
+    if(tab==="home"&&u&&u.admin&&h.indexOf('id="hLim"')<0){
+    const lab=(t("limT")||"").replace(/^\s*⚠️\s*/,"");
+    const tile=`<button type="button" class="tile" id="hLim" data-tab="limits"><b>⚠️</b>${esc(lab)}</button>`;
+    const i=h.indexOf('<div class="tiles">'),j=i<0?-1:h.indexOf("</div>",i);
+    if(j>=0)h=h.slice(0,j)+tile+h.slice(j);
+  }
+  return h;
+}}
+/* Home tab = icon 🏠 + label "🏠 Home" (as Purchases v1.19.0), all 4 languages */
+{const nb=navBtn;navBtn=function(k,ic,n){const h=nb(k,ic,n);return k==="home"?h.replace('<span class="tlab">','<span class="tlab">🏠 '):h}}
+/* Fill-up menu: Tank stock, Check & edit and the extra Fill-up button are on Home already; the vehicle list is right below */
+{const ft=fuelTiles;fuelTiles=function(u){return ft(u).replace(/<button type="button" class="tile"[^>]*data-fv="(?:pick|tank|edl)"[^>]*>[\s\S]*?<\/button>/g,"")}}
+/* Clear this app: bottom of the Sync screen, Admin only */
+{const sy=syncHTML;syncHTML=function(u){return sy(u)+(u&&u.admin?`<div class="box" id="wipeBox"><button type="button" class="sec" id="sWipe">${esc(t("wipe"))}</button></div>`:"")}}
+/* Install-app help (only shows when the app is not installed yet): Share app tab, not Settings */
+{const sq=shareQrHTML;shareQrHTML=function(){return sq()+(insHTML()?`<div class="box" id="insBox">${insHTML()}</div>`:"")}}
+/* No screen titles on opened screens (small section labels stay) */
+{const b1=bindMain;bindMain=function(u){b1(u);if(tab==="users")document.querySelectorAll("#view h3").forEach(h=>{if(h.textContent.trim().startsWith("👥"))h.style.display="none"})}}
+{const st=document.createElement("style");st.textContent="#view .box>h2,#view #syncScrBox>h3:first-child,#view #rpOut>.repH:first-child{display:none!important}#view .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}#view #hLim{font-size:13px;min-width:0;padding-left:6px;padding-right:6px;overflow-wrap:normal;word-break:normal;hyphens:none}";document.head.appendChild(st)}
 })();
 /* SPELLCHECK START — phone spellcheck on every free-text box (names, items, notes).
    Never on PIN / number / sync / code / masked fields. Covers boxes built later too. */
