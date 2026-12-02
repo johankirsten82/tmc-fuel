@@ -1032,7 +1032,7 @@ let limMsg="";
 function limitsHTML(u){if(!u||!u.admin)return "";const L0=limits();
   return `<div class="box" id="limBox"><h2>${esc(t("limT"))}</h2><p class="hint">${esc(t("limH"))}</p>${LIMK.map(k=>`<label class="fl" for="lim_${k}">${esc(t(k))} <span class="hint">(${LIM0[k]})</span></label><input id="lim_${k}" type="text" inputmode="decimal" class="num" autocomplete="off" value="${esc(L0[k])}">`).join("")}
   <p class="err" id="limErr"></p>${limMsg?`<p class="ok" id="limOk">${esc(limMsg)}</p>`:""}<button type="button" id="limSave">${esc(t("limSave"))}</button><button type="button" class="sec" id="limReset">${esc(t("limReset"))}</button></div>`}
-const baseView2=viewHTML;viewHTML=function(u){const h=baseView2(u);return h}  /* v1.48.1: Warning limits is its own Home tile, no longer appended to Settings / Sync */;
+const baseView2=viewHTML;viewHTML=function(u){const h=baseView2(u);return h}  /* v1.48.2: Warning limits is its own Home tile, no longer appended to Settings / Sync */;
 const baseBind2=bindMain;bindMain=function(u){baseBind2(u);const e=document.getElementById("limErr");
   const s=document.getElementById("limSave");if(s)s.onclick=()=>{const o={id:"limits"};for(const k of LIMK){const raw=document.getElementById("lim_"+k).value.trim();const n=raw===""?LIM0[k]:num(raw);if(!isFinite(n)||n<0){e.textContent=t("limBad");return}o[k]=n}
     o.by=u.name;o.at=new Date().toISOString();put("cfg","limits",o);limMsg=t("limOk");render();limMsg=""};
@@ -1278,7 +1278,7 @@ function importHistory(J,u){if(!u||!u.admin||!J||!J.id)return {ok:false,error:"n
   P("cfg","imp_"+J.id,{id:"imp_"+J.id,at:new Date(now).toISOString(),by:u.name,fills:res.fills,daily:res.daily});saveR();syncSoon();try{pushReports()}catch(e){}return Object.assign({ok:true},res)}
 function importHTML(u){if(!u||!u.admin)return "";const d=impDone();
   return `<div class="box" id="impBox"><h2>${esc(t("impT"))}</h2><p class="hint">${esc(t("impH"))}</p>${impMsg?`<p class="ok" id="impMsg">${esc(impMsg)}</p>`:""}${d?`<p class="ok" id="impOk">${esc(t("impAlready"))}</p>`:`<button type="button" id="impGo" style="min-height:72px;font-size:24px">${esc(t("impGo"))}</button>`}</div>`}
-const baseView9=viewHTML;viewHTML=function(u){const h=baseView9(u);return h}  /* v1.48.1: Import history removed (one-time October import) */;
+const baseView9=viewHTML;viewHTML=function(u){const h=baseView9(u);return h}  /* v1.48.2: Import history removed (one-time October import) */;
 const baseBind9=bindMain;bindMain=function(u){baseBind9(u);const b=document.getElementById("impGo");if(b)b.onclick=async()=>{if(!confirm(t("impQ")))return;b.disabled=true;
   try{const J=await (await fetch("./import/"+IMP_ID+".json",{cache:"no-store",signal:tmo(30000)})).json();const r=importHistory(J,me());impMsg=r.ok?tr("impDone",r.fills,r.daily):r.error==="already"?t("impAlready"):t("impErr")}catch(e){impMsg=t("impErr")}render()}};
 Object.assign(window.TMC.fuel,{importHistory:importHistory,impDone:impDone,IMP_ID:IMP_ID});
@@ -2852,7 +2852,7 @@ const NAV_SHORT={fr:{users:"Équipe",reports:"Rapp.",settings:"Régl."},ar:{user
 function navWordsFit(l){const w=l.clientWidth+0.5;let okk=true;l.childNodes.forEach(n=>{if(n.nodeType!==3)return;const re=/\S+/g;let m;
   while((m=re.exec(n.data))){const r=document.createRange();r.setStart(n,m.index);r.setEnd(n,m.index+m[0].length);
     const rs=[...r.getClientRects()].filter(x=>x.width>0.5);if(new Set(rs.map(x=>Math.round(x.top))).size>1||rs.reduce((a,x)=>a+x.width,0)>w)okk=false}});return okk}
-function navFit(){document.querySelectorAll("nav.tabs button").forEach(b=>{const l=b.querySelector(".tlab");if(!l)return;const k=b.dataset.tab,full=(k==="home"?"🏠 ":"")+t(k);   /* v1.48.1: Home label "🏠 Home" like Purchases v1.19.0 */
+function navFit(){document.querySelectorAll("nav.tabs button").forEach(b=>{const l=b.querySelector(".tlab");if(!l)return;const k=b.dataset.tab,full=(k==="home"?"🏠 ":"")+t(k);   /* v1.48.2: Home label "🏠 Home" like Purchases v1.19.0 */
   l.style.fontSize="";if(l.textContent!==full)l.textContent=full;l.style.width="100%";
   let fs=parseFloat(getComputedStyle(l).fontSize)||13;while(!navWordsFit(l)&&fs>11){fs=Math.max(11,Math.round((fs-0.5)*10)/10);l.style.fontSize=fs+"px"}
   const sh=(NAV_SHORT[lang]||{})[k];if(!navWordsFit(l)&&sh){l.textContent=sh;b.title=full;b.setAttribute("aria-label",full);l.style.fontSize="";fs=parseFloat(getComputedStyle(l).fontSize)||13;
@@ -2998,7 +2998,7 @@ Object.assign(window.TMC,{updDraft:updDraft,updWant:()=>updWant});
 /* ==== Fuel v41 (Johan via TMC Base, 14 Nov 2026 05:42) – ONE update: version label, update bar under the header (old blue box gone),
    TMC Assets vehicle list (read-only, from Fuel's own server via the normal sync = kind "am"), GRV diesel deliveries (server-written
    deliveries d:grv_<grvId>, counted like any delivery, never changed on the phone). With no "am" / GRV records the phone works exactly like v40. ==== */
-function appLabel(){return "v1.48.1"}   // TMC version standard: vMAJOR.MINOR.PATCH, same as the sw.js cache tmc-fuel-v1.48.1
+function appLabel(){return "v1.48.2"}   // TMC version standard: vMAJOR.MINOR.PATCH, same as the sw.js cache tmc-fuel-v1.48.2
 {const st=document.createElement("style");st.textContent="header .t{display:flex;flex-direction:column;justify-content:center;line-height:1.15}header .tN{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}header .hVer{display:block;font-size:10px;line-height:1.2;font-weight:600;color:#333333;white-space:nowrap}"+
  "#updGo.updBar{top:var(--updTop,0px)!important;z-index:4}body.updBarOn main{padding-top:var(--updH,0px)}"+
  ".asBox{background:#eef6ff;border:2px solid #60a5fa;border-radius:12px;padding:8px 10px;margin:8px 0}.asBox h3{margin:0 0 6px;font-size:18px}.asRow{display:flex;gap:8px;justify-content:space-between;border-bottom:1px solid #dbeafe;padding:3px 0;font-size:15px}.asRow b{text-align:end;word-break:normal;overflow-wrap:anywhere}"+
@@ -3284,13 +3284,7 @@ function fdrList(u){const out=[],pre=P+(formDraftKey("",u)),ks=[];for(let i=0;i<
   return out.sort((a,b)=>(b.d._t||0)-(a.d._t||0))}
 function fdrReset(){fs={};dy={};xf={};dl={};dyDupK="";fv="menu";formOpen=null}
 // the app was closed / reloaded (or the user logged in again) on a draft form: open it again
-function fdrBoot(u){const cur=formDraftGet("cur",u);fdrList(u);if(!cur||!cur.k)return false;const d=fdrGet(cur.k,u),kind=fdrKind(cur.k);if(!d)return false;
-  if(kind==="fill"&&d.vid&&vehs().some(v=>v.id===d.vid)){fs={vid:d.vid};fv="fill"}
-  else if(kind==="out"){fs={out:1};fv="out"}
-  else if(kind==="dy"&&d.vid&&vehs().some(v=>v.id===d.vid)){dy={vid:d.vid};fv="dent"}
-  else if(kind==="xf"){xf={};fv="tank"}
-  else return false;
-  tab="work";return true}
+function fdrBoot(u){fdrList(u);return false}   /* v1.48.2: the app ALWAYS opens on Home - a kept draft is never re-opened by itself; it waits under "Unfinished entries" (Continue) */
 function fdrPre(){const u=me(),nk=u?fdrNKu(u):"";
   if(nk!==fdrUser){const prev=fdrUser;fdrUser=nk;fdrSig={};if(prev||!nk)fdrReset();if(u)fdrBoot(u)}
   fdrAuto()}
@@ -3535,7 +3529,7 @@ function langPickHTML(){const labs={en:"English",fr:"Français",af:"Afrikaans",a
 }}
 {const st=document.createElement("style");st.textContent=".langPick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 0}.langBig{min-height:56px!important;font-size:18px!important;font-weight:800;background:#e2e8f0;color:#0f172a;border:3px solid #cbd5e1;margin:0;padding:10px 8px;border-radius:12px}.langBig.on{background:var(--c);color:#fff;border-color:var(--c)}";document.head.appendChild(st)}
 /* ==== Fuel v1.48.0 LOOK END ==== */
-/* ==== Fuel v1.48.1 FIXES (Johan 1 Dec 2026) ==== */
+/* ==== Fuel v1.48.2 FIXES (Johan 1 Dec 2026) ==== */
 /* Admin Warning limits = Home tile (approved sample) */
 {const bv=viewHTML;viewHTML=function(u){
   if(tab==="limits")return limitsHTML(u);
