@@ -172,7 +172,7 @@ nav.tabs button .ticon{font-size:28px}nav.tabs button.on{color:var(--c);backgrou
 .fixB{width:auto;min-width:120px;min-height:56px;background:#b45309;font-size:18px}.fixN{width:100%}
 /* v14 base standard Home + Reports */
 nav.tabs button{padding:0 2px;min-width:0}nav.tabs .tlab{overflow-wrap:break-word;font-size:12.5px}@media(max-width:380px){nav.tabs .tlab{font-size:11.5px}}
-header{min-height:56px;flex-wrap:nowrap}header .hS{display:flex;align-items:center;gap:6px;font-size:14px;white-space:nowrap;direction:ltr}header .dot{border:2px solid #fff}
+header#hBand .t{white-space:normal}header#hBand .tN{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}header{min-height:56px;flex-wrap:nowrap}header .hS{display:flex;align-items:center;gap:6px;font-size:14px;white-space:nowrap;direction:ltr}header .dot{border:2px solid #fff}
 header .hLang{width:auto;min-height:56px;min-width:64px;margin:0;padding:0 8px;border:2px solid #fff;border-radius:12px;background:transparent;color:#fff;font-size:17px;font-weight:700}header .hLang option{color:#0f172a}
 .qrCv{display:block;width:min(280px,86vw);height:auto;aspect-ratio:1;margin:10px auto;background:#fff;padding:10px;border-radius:12px;direction:ltr}#shareQrCv,#shareQrUrl{direction:ltr;unicode-bidi:isolate}
 .tmcS .tmcS-lab{display:block!important;width:100%!important;margin:0 0 4px!important;padding:0!important;height:auto!important;min-height:0!important;max-height:none!important;font-size:15px!important;line-height:20px!important;font-weight:700!important;color:#334155!important;text-align:start!important;border:0!important;background:transparent!important;box-shadow:none!important}
@@ -1540,8 +1540,10 @@ function paintNc(){const w=$("ncW");if(!w)return;const off=!sUrl(),show=off||net
   w.innerHTML=`<b>${esc(t("ncT"))}</b><span>${esc(off?t("ncOff"):t("ncH"))}</span>${off?"":`<button type="button" id="ncB">${esc(t("retry"))}</button>`}`;
   const b=$("ncB");if(b)b.onclick=()=>{if(syncOn())syncNow();else api({action:"status",name:"x"}).catch(()=>{})}}
 function paintSync(){paintNc();
-  const d=$("sDot");if(d)d.className="dot "+(!syncOn()?"":sState==="busy"?"busy":sState==="err"||!navigator.onLine?"err":sState==="ok"?"ok":"");
-  const tm=$("sTime");if(tm){const lo=+(L.get("lastOk")||0),d0=new Date(lo);tm.textContent=lo?(new Date().toDateString()===d0.toDateString()?hm(d0):d0.toLocaleDateString(dLoc(),{day:"numeric",month:"short"})+" "+hm(d0)):"—"}
+  /* TOP BAND STANDARD (4 Dec 2026): light = green (connected, synced, nothing stuck) or red (anything else), never grey or orange; time = 24-hour HH:MM, no date */
+  const lo=+(L.get("lastOk")||0),stuck=(sUrl()?pending():0)>0&&(!navigator.onLine||sState==="err"||(pendSince>0&&Date.now()-pendSince>6000));
+  const d=$("sDot");if(d)d.className="dot "+(syncOn()&&navigator.onLine&&sState!=="err"&&(sState==="ok"||lo>0)&&!stuck?"ok":"err");
+  const tm=$("sTime");if(tm)tm.textContent=hm(lo?new Date(lo):new Date());
   const s=$("sLine");if(s)s.textContent=!syncOn()?t("syncOff"):!navigator.onLine?t("offline"):sState==="err"?t("syncErr"):t("synced");
   const w=$("pendW");if(!w)return;const n=sUrl()?pending():0;
   if(!n){pendSince=0;w.style.display="none";return}if(!pendSince)pendSince=Date.now();
@@ -2473,6 +2475,7 @@ function navAfter(){
   if(NAV.skip)NAV.skip=0;else if(NAV.last&&k!==NAV.last){const i=NAV.st.lastIndexOf(k);if(i>=0)NAV.st.length=i;else if(!NAV.up)NAV.st.push(NAV.last)}NAV.up=0;
   NAV.last=k;if(NAV.st.length>30)NAV.st.shift();
   if(tab==="home"){NAV.st=[];return}
+  if(tab==="settings"||tab==="share"||tab==="users"||(tab==="reports"&&!(typeof rp!=="undefined"&&rp.id&&REPORTS.length>1)))return;   /* tab screen: leave by tapping another tab (no Back) */
   let b=null;const sel=NAV.sel.join(",");
   if(sel){const c=V.querySelector(sel);if(c&&c.parentNode===V){let p=c.previousElementSibling,top=true;while(p){if(p.matches(".box,.tiles,table,form,.vgrid"))top=false;p=p.previousElementSibling}if(top)b=c}}
   if(b){b.classList.add("navBack");b.textContent=t("navBack");V.insertBefore(b,V.firstChild)}
@@ -2998,8 +3001,8 @@ Object.assign(window.TMC,{updDraft:updDraft,updWant:()=>updWant});
 /* ==== Fuel v41 (Johan via TMC Base, 14 Nov 2026 05:42) – ONE update: version label, update bar under the header (old blue box gone),
    TMC Assets vehicle list (read-only, from Fuel's own server via the normal sync = kind "am"), GRV diesel deliveries (server-written
    deliveries d:grv_<grvId>, counted like any delivery, never changed on the phone). With no "am" / GRV records the phone works exactly like v40. ==== */
-function appLabel(){return "v1.48.2"}   // TMC version standard: vMAJOR.MINOR.PATCH, same as the sw.js cache tmc-fuel-v1.48.2
-{const st=document.createElement("style");st.textContent="header .t{display:flex;flex-direction:column;justify-content:center;line-height:1.15}header .tN{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}header .hVer{display:block;font-size:10px;line-height:1.2;font-weight:600;color:#333333;white-space:nowrap}"+
+function appLabel(){return "v1.48.3"}   // TMC version standard: vMAJOR.MINOR.PATCH, same as the sw.js cache tmc-fuel-v1.48.3
+{const st=document.createElement("style");st.textContent="header .t{display:flex;flex-direction:column;justify-content:center;line-height:1.15;overflow:hidden}header .tN{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}header .hVer{display:block;font-size:10px;line-height:1.2;font-weight:600;color:#333333;white-space:nowrap}"+
  "#updGo.updBar{top:var(--updTop,0px)!important;z-index:4}body.updBarOn main{padding-top:var(--updH,0px)}"+
  ".asBox{background:#eef6ff;border:2px solid #60a5fa;border-radius:12px;padding:8px 10px;margin:8px 0}.asBox h3{margin:0 0 6px;font-size:18px}.asRow{display:flex;gap:8px;justify-content:space-between;border-bottom:1px solid #dbeafe;padding:3px 0;font-size:15px}.asRow b{text-align:end;word-break:normal;overflow-wrap:anywhere}"+
  "input[readonly].asRo{background:#e2e8f0;color:#334155}.typ button:disabled{opacity:.45}.asTag{display:inline-block;margin-top:4px;background:#dbeafe;color:#1e3a8a;border-radius:8px;padding:1px 6px;font-size:13px;font-weight:700}"+
