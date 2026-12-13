@@ -3001,7 +3001,7 @@ Object.assign(window.TMC,{updDraft:updDraft,updWant:()=>updWant});
 /* ==== Fuel v41 (Johan via TMC Base, 14 Nov 2026 05:42) – ONE update: version label, update bar under the header (old blue box gone),
    TMC Assets vehicle list (read-only, from Fuel's own server via the normal sync = kind "am"), GRV diesel deliveries (server-written
    deliveries d:grv_<grvId>, counted like any delivery, never changed on the phone). With no "am" / GRV records the phone works exactly like v40. ==== */
-function appLabel(){return "v1.48.4"}   // TMC version standard: vMAJOR.MINOR.PATCH, same as the sw.js cache tmc-fuel-v1.48.3
+function appLabel(){return "v1.48.5"}   // TMC version standard: vMAJOR.MINOR.PATCH, same as the sw.js cache tmc-fuel-v1.48.3
 {const st=document.createElement("style");st.textContent="header .t{display:flex;flex-direction:column;justify-content:center;line-height:1.15;overflow:hidden}header .tN{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}header .hVer{display:block;font-size:10px;line-height:1.2;font-weight:600;color:#333333;white-space:nowrap}"+
  "#updGo.updBar{top:var(--updTop,0px)!important;z-index:4}body.updBarOn main{padding-top:var(--updH,0px)}"+
  ".asBox{background:#eef6ff;border:2px solid #60a5fa;border-radius:12px;padding:8px 10px;margin:8px 0}.asBox h3{margin:0 0 6px;font-size:18px}.asRow{display:flex;gap:8px;justify-content:space-between;border-bottom:1px solid #dbeafe;padding:3px 0;font-size:15px}.asRow b{text-align:end;word-break:normal;overflow-wrap:anywhere}"+
@@ -3556,6 +3556,20 @@ function langPickHTML(){const labs={en:"English",fr:"Français",af:"Afrikaans",a
 /* No screen titles on opened screens (small section labels stay) */
 {const b1=bindMain;bindMain=function(u){b1(u);if(tab==="users")document.querySelectorAll("#view h3").forEach(h=>{if(h.textContent.trim().startsWith("👥"))h.style.display="none"})}}
 {const st=document.createElement("style");st.textContent="#view .box>h2,#view #syncScrBox>h3:first-child,#view #rpOut>.repH:first-child{display:none!important}#view .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}#view #hLim{font-size:13px;min-width:0;padding-left:6px;padding-right:6px;overflow-wrap:normal;word-break:normal;hyphens:none}";document.head.appendChild(st)}
+/* ==== Fuel v1.48.5 (Johan, 13 Dec 2026): ✏️ Check & edit moves from Home into the 📊 Reports tab (Admin only); its Back returns to Reports.
+   The ✏️ edit button on each All records row becomes a neat 46×46 square. Last stock takes: 🖼️ View photo sits under the text, not beside it. Nothing else changed. ==== */
+{const bv=viewHTML;viewHTML=function(u){let h=bv(u);if(h.indexOf('id="hHero"')>=0)h=h.replace(/<button\b[^>]*id="hEdl"[^>]*>[\s\S]*?<\/button>/g,"");return h}}
+let v485From=null;
+{const rs=repScreenHTML;repScreenHTML=function(u){let h=rs(u);if(u&&u.admin&&h.indexOf('id="rpList"')>=0&&h.indexOf('id="rpEdl"')<0){const e=h.lastIndexOf("</div>");h=h.slice(0,e)+`<button type="button" class="sec" id="rpEdl" style="text-align:start">✏️ ${esc(t("edTile"))}</button>`+h.slice(e)};return h}}
+{const br=bindRep;bindRep=function(u){br(u);const b=$("rpEdl");if(b&&u&&u.admin)b.onclick=()=>{v485From="reports";fv="edl";tab="work";render();scrollTo(0,0)}}}
+function v485ToRep(){v485From=null;er=null;fv="menu";tab="reports";if(typeof rp!=="undefined")rp.id=null;render();scrollTo(0,0)}
+{const r1=render;render=function(){r1.apply(this,arguments);const u=me();
+  if(v485From==="reports"&&tab==="work"&&fv==="edl"&&u&&u.admin){const b=document.querySelector('#view > button.navBack');if(b)b.onclick=v485ToRep}
+  if(!(tab==="work"&&(fv==="edl"||fv==="edr"||fv==="cxl"||fv==="pm"||fv==="apl")))v485From=null;
+};window.TMC.render=render}
+{const ng=navGoBack;navGoBack=function(){if(v485From==="reports"&&tab==="work"&&fv==="edl")return v485ToRep();return ng()};window.TMC.navBack=navGoBack}
+{const st=document.createElement("style");st.textContent=".mv .ebtn{min-width:46px;width:46px;height:46px;min-height:46px;padding:0;flex-shrink:0;display:flex;align-items:center;justify-content:center}#stkLast .mv{flex-wrap:wrap}#stkLast .mv>.n{flex:1 1 100%;width:100%;max-width:100%}#stkLast .mv>.phView{flex:0 0 auto;width:auto;min-height:36px;height:auto;padding:6px 12px;font-size:14px;margin:6px 0 0;display:inline-flex;align-items:center;gap:6px}#stkLast .mv>.phGone{flex:1 1 100%;width:100%}";document.head.appendChild(st)}
+/* Fuel v1.48.5 END */
 })();
 /* SPELLCHECK START — phone spellcheck on every free-text box (names, items, notes).
    Never on PIN / number / sync / code / masked fields. Covers boxes built later too. */
