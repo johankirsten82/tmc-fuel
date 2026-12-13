@@ -3017,7 +3017,7 @@ Object.assign(window.TMC,{updDraft:updDraft,updWant:()=>updWant});
 /* ==== Fuel v41 (Johan via TMC Base, 14 Nov 2026 05:42) – ONE update: version label, update bar under the header (old blue box gone),
    TMC Assets vehicle list (read-only, from Fuel's own server via the normal sync = kind "am"), GRV diesel deliveries (server-written
    deliveries d:grv_<grvId>, counted like any delivery, never changed on the phone). With no "am" / GRV records the phone works exactly like v40. ==== */
-function appLabel(){return "v1.48.9"}   // TMC version standard: vMAJOR.MINOR.PATCH, same as the sw.js cache tmc-fuel-v1.48.3
+function appLabel(){return "v1.49.0"}   // TMC version standard: vMAJOR.MINOR.PATCH, same as the sw.js cache tmc-fuel-v1.48.3
 {const st=document.createElement("style");st.textContent="header .t{display:flex;flex-direction:column;justify-content:center;line-height:1.15;overflow:hidden}header .tN{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}header .hVer{display:block;font-size:10px;line-height:1.2;font-weight:600;color:#333333;white-space:nowrap}"+
  "#updGo.updBar{top:var(--updTop,0px)!important;z-index:4}body.updBarOn main{padding-top:var(--updH,0px)}"+
  ".asBox{background:#eef6ff;border:2px solid #60a5fa;border-radius:12px;padding:8px 10px;margin:8px 0}.asBox h3{margin:0 0 6px;font-size:18px}.asRow{display:flex;gap:8px;justify-content:space-between;border-bottom:1px solid #dbeafe;padding:3px 0;font-size:15px}.asRow b{text-align:end;word-break:normal;overflow-wrap:anywhere}"+
@@ -3586,6 +3586,34 @@ function v485ToRep(){v485From=null;er=null;fv="menu";tab="reports";if(typeof rp!
 {const ng=navGoBack;navGoBack=function(){if(v485From==="reports"&&tab==="work"&&fv==="edl")return v485ToRep();return ng()};window.TMC.navBack=navGoBack}
 {const st=document.createElement("style");st.textContent=".mv .ebtn{min-width:46px;width:46px;height:46px;min-height:46px;padding:0;flex-shrink:0;display:flex;align-items:center;justify-content:center}#stkLast .mv{flex-wrap:wrap}#stkLast .mv>.n{flex:1 1 100%;width:100%;max-width:100%}#stkLast .mv>.phView{flex:0 0 auto;width:auto;min-height:36px;height:auto;padding:6px 12px;font-size:14px;margin:6px 0 0;display:inline-flex;align-items:center;gap:6px}#stkLast .mv>.phGone{flex:1 1 100%;width:100%}";document.head.appendChild(st)}
 /* Fuel v1.48.5 END */
+/* ==== Fuel v1.49.0 MOBILE CRUSHER RUN (Johan 13 Dec 2026: "the Mobile Crusher only works when 094847K works, that is its power supply") ====
+   Daily km / hours screen of generator 094847K (or a vehicle with a powers / poweredFor link): staff MUST tap one of two big buttons -
+   🪨 Mobile Crusher ran (runType "work") or 🔧 System / test run (runType "test"). Save stays grey until one is tapped ("Still missing" line).
+   runType is one more field on the daily reading record (kind "dy"); the Fuel server keeps it as it is (no server change).
+   TMC Production reads ONLY the work runs, read-only. A small badge shows the run type in the Day table and on Approve cards.
+   Every other vehicle and every other screen: unchanged. ==== */
+Object.assign(T.en,{crQ:"Did the Mobile Crusher work?",crRan:"🪨 Mobile Crusher ran",crTest:"🔧 System / test run",mRun:"🪨 Mobile Crusher ran or 🔧 test run",crBW:"🪨 Mobile Crusher",crBT:"🔧 Test run"});
+Object.assign(T.fr,{crQ:"Le concasseur a-t-il travaillé ?",crRan:"🪨 Concasseur a tourné",crTest:"🔧 Essai / test système",mRun:"🪨 Concasseur a tourné ou 🔧 essai",crBW:"🪨 Concasseur",crBT:"🔧 Essai"});
+Object.assign(T.ar,{crQ:"هل عملت الكسارة؟",crRan:"🪨 الكسارة عملت",crTest:"🔧 تشغيل تجريبي / فحص",mRun:"🪨 الكسارة عملت أو 🔧 تشغيل تجريبي",crBW:"🪨 الكسارة",crBT:"🔧 تشغيل تجريبي"});
+Object.assign(T.af,{crQ:"Het die Mobiele Breker gewerk?",crRan:"🪨 Mobiele Breker gewerk",crTest:"🔧 Stelsel- / toetsloop",mRun:"🪨 Mobiele Breker gewerk of 🔧 toetsloop",crBW:"🪨 Mobiele Breker",crBT:"🔧 Toetsloop"});
+const CR_RE=/094847K/i;
+function crGen(x){const v=x&&typeof x==="object"?x:vehs().find(o=>o.id===x);if(!v)return false;return CR_RE.test([v.fleet,v.id,v.model].join(" "))||!!(v.powers||v.poweredFor)}
+const crBadge=d=>d&&d.runType==="work"?'<span class="crTag crW" data-crtag="work">'+esc(t("crBW"))+'</span>':d&&d.runType==="test"?'<span class="crTag crT" data-crtag="test">'+esc(t("crBT"))+'</span>':"";
+{const st=document.createElement("style");st.textContent=".crBox{margin:10px 0 4px}.crBox h3{margin:0 0 8px;font-size:20px}.crBtns{display:grid;grid-template-columns:1fr;gap:10px}.crBtns button{margin:0;min-height:72px;font-size:22px;font-weight:800;background:#fff;color:#0f172a;border:3px solid #cbd5e1}.crBtns button.on{border-color:#16a34a;outline:3px solid #16a34a;background:#dcfce7}.crBtns button.on[data-crrt=test]{border-color:#f59e0b;outline-color:#f59e0b;background:#fffbeb}.crTag{display:inline-block;margin:0 4px;padding:1px 6px;border-radius:8px;font-size:13px;font-weight:700;white-space:nowrap}.crW{background:#dcfce7;color:#166534}.crT{background:#fef3c7;color:#92400e}";document.head.appendChild(st)}
+const crBox=()=>'<div class="crBox" id="crBox"><h3>'+esc(t("crQ"))+'</h3><div class="crBtns"><button type="button" id="crWork" data-crrt="work" class="'+(dy.rt==="work"?"on":"")+'" aria-pressed="'+(dy.rt==="work")+'">'+esc(t("crRan"))+'</button><button type="button" id="crTest" data-crrt="test" class="'+(dy.rt==="test"?"on":"")+'" aria-pressed="'+(dy.rt==="test")+'">'+esc(t("crTest"))+'</button></div></div>';
+{const w0=workHTML;workHTML=function(u){let h=w0(u);try{
+  if(fv==="dent"&&dy&&dy.vid&&crGen(dy.vid)&&h.indexOf('id="crBox"')<0){const i=h.indexOf('<button type="button" id="dySave"');if(i>=0)h=h.slice(0,i)+crBox()+h.slice(i)}
+  if(fv==="dtab")vehs().filter(v=>crGen(v)).forEach(v=>{const D=allRaw("dy").filter(e=>e&&e.vid===v.id&&e.day===dday).sort((a,b)=>(a.ent||a.at||0)-(b.ent||b.at||0)),a='<tr data-row="'+esc(v.id)+'"';let i=0,k=h.indexOf(a);
+    while(k>=0&&D.length){const gt=h.indexOf(">",k),tag=h.slice(k,gt),src=/data-src="([a-z]+)"/.exec(tag),e=h.indexOf("</td>",gt);if(gt<0||e<0)break;let d=null;if(!src)d=D[D.length-1];else if(src[1]==="d")d=D[i++];const b=crBadge(d);if(b)h=h.slice(0,e)+" "+b+h.slice(e);k=h.indexOf(a,e)}});
+}catch(e){console.warn(e)}return h}}
+{const b0=bindWork;bindWork=function(u){b0(u);document.querySelectorAll("[data-crrt]").forEach(b=>b.onclick=()=>{dy.rt=b.dataset.crrt==="test"?"test":"work";render()})}}
+{const d0=PHR.dySave;PHR.dySave=()=>{const r=d0();if(dy&&dy.vid&&crGen(dy.vid)&&dy.rt!=="work"&&dy.rt!=="test"){r.m.push("mRun");r.ok=false}return r}}
+let crRT="";
+{const p0=put;put=function(kind,id,data){try{if(crRT&&kind==="dy"&&data&&typeof data==="object"&&!data.runType&&crGen(data.vid))data=Object.assign({},data,{runType:crRT})}catch(e){}return p0.apply(this,[kind,id,data].concat([].slice.call(arguments,3)))}}
+{const s0=saveDaily;saveDaily=function(vid){crRT=dy&&dy.vid===vid&&(dy.rt==="work"||dy.rt==="test")&&crGen(vid)?dy.rt:"";try{return s0.apply(this,arguments)}finally{crRT=""}}}
+{const ac=apCard;apCard=function(o){const h=ac(o);try{if(o&&o.k==="dy"&&o.d&&o.d.runType){const b=crBadge(o.d);if(b&&h.indexOf('<div class="apNums">')>=0)return h.replace('<div class="apNums">','<div class="apWarn crAp">'+b+'</div><div class="apNums">')}}catch(e){}return h}}
+Object.assign(window.TMC.fuel,{crGen:crGen,crBadge:crBadge});
+/* ==== Fuel v1.49.0 MOBILE CRUSHER RUN END ==== */
 })();
 /* SPELLCHECK START — phone spellcheck on every free-text box (names, items, notes).
    Never on PIN / number / sync / code / masked fields. Covers boxes built later too. */
